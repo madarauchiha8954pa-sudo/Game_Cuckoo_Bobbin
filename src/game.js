@@ -3,6 +3,7 @@ import { Input } from "./input.js";
 import { StateManager, GameState } from "./state.js";
 import { LEVELS } from "./levels.js";
 import { Player } from "./player.js";
+import { Bobbin } from "./bobbin.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -19,6 +20,7 @@ export class Game {
     this.combo = 0;
     this.seamProgress = 0;
     this.player = new Player();
+    this.bobbin = new Bobbin();
   }
 
   start() {
@@ -43,6 +45,18 @@ export class Game {
         this.states.transition(GameState.PAUSED);
       } else {
         this.player.update(deltaTime, this.input);
+        this.bobbin.update(deltaTime);
+        if (this.input.consume("KeyE") || this.input.consume("Space")) {
+          const nearest = this.bobbin.nodes.reduce((best, node) =>
+            Math.hypot(this.player.x - node.x, this.player.y - node.y) <
+            Math.hypot(this.player.x - best.x, this.player.y - best.y) ? node : best
+          );
+          if (Math.hypot(this.player.x - nearest.x, this.player.y - nearest.y) < 58) {
+            this.bobbin.select(nearest.id);
+          }
+        }
+        this.timeRemaining -= deltaTime;
+        if (this.timeRemaining <= 0) this.states.setForStart(GameState.GAME_OVER);
       }
     } else if (this.states.state === GameState.PAUSED && this.input.consume("Enter")) {
       this.states.transition(GameState.PLAYING);
@@ -60,6 +74,7 @@ export class Game {
     else if (this.states.state === GameState.INTRO) this.drawIntroduction();
     else if (this.states.state === GameState.PLAYING) {
       this.player.render(this.renderer);
+      this.bobbin.render(this.renderer);
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
   }
