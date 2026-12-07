@@ -1,9 +1,12 @@
+import { Renderer } from "./renderer.js";
+
 export class Game {
   constructor(canvas, ui) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.ui = ui;
     this.lastTime = 0;
+    this.renderer = new Renderer(canvas);
   }
 
   start() {
@@ -21,7 +24,12 @@ export class Game {
   update(_deltaTime) {}
 
   render() {
+    this.renderer.clear();
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const gradient = ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+    gradient.addColorStop(0, "#24150f");
+    gradient.addColorStop(1, "#080606");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 }
