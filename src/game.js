@@ -36,6 +36,7 @@ export class Game {
     this.cuckooWeights = new CuckooWeights(0);
     this.audio = new AudioEngine();
     this.gearPlatforms = new GearPlatforms();
+    this.transferReady = false;
   }
 
   start() {
@@ -118,6 +119,7 @@ export class Game {
         if (this.levelIndex === 2 && this.input.consume("KeyT")) {
           this.thread.consume(2.2, 1.25);
           this.thread.tension = Math.min(1, this.thread.tension + 0.12);
+          this.transferReady = true;
           this.feedback = "Thread transferred";
           this.score += 60;
           this.audio.success(this.combo + 1);
@@ -172,12 +174,23 @@ export class Game {
     this.score = 0;
     this.combo = 0;
     this.seamProgress = 0;
+    this.transferReady = false;
   }
 
   registerWinding(id) {
     const pattern = LEVELS[this.levelIndex].patterns[this.patternIndex];
+    if (this.levelIndex === 2 && id === "C" && !this.transferReady) {
+      this.patternStep = 0;
+      this.thread.consume(6.5, 1.8);
+      this.combo = 0;
+      this.score = Math.max(0, this.score - 120);
+      this.feedback = "Transfer required";
+      this.audio.error();
+      return;
+    }
     if (pattern[this.patternStep] === id) {
       this.patternStep++;
+      if (this.levelIndex === 2 && id === "C") this.transferReady = false;
       this.thread.consume(1.4);
       this.combo++;
       const tier = 1 + Math.floor(this.combo / 4) * 0.25;
@@ -408,6 +421,10 @@ export class Game {
       480, 32, 18, "#f7dea5", "center");
     const tier = 1 + Math.floor(this.combo / 4) * 0.25;
     this.renderer.text(`Combo ${this.combo}  x${tier.toFixed(2)}`, 24, 62, 16, "#e8c978");
+    if (this.levelIndex === 2) {
+      this.renderer.text(this.transferReady ? "Transfer ready" : "Transfer needed for C", 936, 62, 16,
+        this.transferReady ? "#f1d58d" : "#d99a62", "right");
+    }
     this.renderer.text(this.feedback, 480, 390, 20, "#f1d58d", "center");
   }
 
