@@ -6,6 +6,7 @@ import { Player } from "./player.js";
 import { Bobbin } from "./bobbin.js";
 import { ThreadSystem } from "./thread.js";
 import { CuckooWeights } from "./cuckoo.js";
+import { circlesOverlap } from "./collision.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -22,6 +23,7 @@ export class Game {
     this.combo = 0;
     this.seamProgress = 0;
     this.cuckooWeights = new CuckooWeights(level.weightCount);
+    this.collisionCooldown = 0;
     this.player = new Player();
     this.bobbin = new Bobbin();
     this.thread = new ThreadSystem(LEVELS[this.levelIndex].thread);
@@ -65,6 +67,18 @@ export class Game {
         this.bobbin.update(deltaTime);
         if (LEVELS[this.levelIndex].weightsEnabled) {
           this.cuckooWeights.update(deltaTime);
+          this.collisionCooldown = Math.max(0, this.collisionCooldown - deltaTime);
+          for (const weight of this.cuckooWeights.weights) {
+            if (this.collisionCooldown <= 0 && circlesOverlap(
+              { x: this.player.x, y: this.player.y }, 24, weight, weight.radius
+            )) {
+              this.collisionCooldown = 1.2;
+              this.thread.consume(3.5, 1.5);
+              this.combo = 0;
+              this.feedback = "Cuckoo collision";
+              this.player.pendulum.angularVelocity *= -0.55;
+            }
+          }
         }
         this.thread.setRoute([
           { x: this.player.x, y: this.player.y },
