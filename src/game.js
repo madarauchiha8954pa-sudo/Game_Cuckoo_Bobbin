@@ -7,6 +7,7 @@ import { Bobbin } from "./bobbin.js";
 import { ThreadSystem } from "./thread.js";
 import { CuckooWeights } from "./cuckoo.js";
 import { circlesOverlap } from "./collision.js";
+import { AudioEngine } from "./audio.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -33,6 +34,7 @@ export class Game {
     this.feedback = "";
     this.tutorialStep = 0;
     this.cuckooWeights = new CuckooWeights(0);
+    this.audio = new AudioEngine();
   }
 
   start() {
@@ -51,7 +53,10 @@ export class Game {
     if (this.states.state === GameState.MENU) {
       if (this.input.consume("Digit1")) this.levelIndex = 0;
       if (this.input.consume("Digit2")) this.levelIndex = 1;
-      if (this.input.consume("Enter")) this.states.setForStart(GameState.INTRO);
+      if (this.input.consume("Enter")) {
+        this.audio.unlock();
+        this.states.setForStart(GameState.INTRO);
+      }
     } else if (this.states.state === GameState.INTRO && this.input.consume("Enter")) {
       if (this.levelIndex === 0 && this.tutorialStep < 3) {
         this.tutorialStep++;
@@ -76,6 +81,7 @@ export class Game {
               this.thread.consume(3.5, 1.5);
               this.combo = 0;
               this.feedback = "Cuckoo collision";
+              this.audio.error();
               this.player.pendulum.angularVelocity *= -0.55;
             }
           }
@@ -147,12 +153,17 @@ export class Game {
     if (pattern[this.patternStep] === id) {
       this.patternStep++;
       this.thread.consume(1.4);
-      this.score += 100;
+      this.combo++;
+      const tier = 1 + Math.floor(this.combo / 4) * 0.25;
+      this.timeRemaining += 1.2 * tier;
+      this.score += Math.round(100 * tier);
       this.feedback = "Clean pass";
+      this.audio.success(this.combo);
       if (this.patternStep === pattern.length) {
         this.patternIndex = (this.patternIndex + 1) % LEVELS[this.levelIndex].patterns.length;
         this.patternStep = 0;
         this.score += 500;
+        this.timeRemaining += 3;
         this.seamProgress++;
         this.feedback = "Seam complete";
         if (this.seamProgress >= 3) {
@@ -164,7 +175,9 @@ export class Game {
       this.patternStep = 0;
       this.thread.consume(5.5, 1.8);
       this.score = Math.max(0, this.score - 75);
+      this.combo = 0;
       this.feedback = "Tension spoiled";
+      this.audio.error();
     }
   }
 
@@ -308,6 +321,8 @@ export class Game {
     const pattern = LEVELS[this.levelIndex].patterns[this.patternIndex];
     this.renderer.text(`Seam: ${pattern.map((id, i) => i === this.patternStep ? `[${id}]` : id).join("  ")}`,
       480, 32, 18, "#f7dea5", "center");
+    const tier = 1 + Math.floor(this.combo / 4) * 0.25;
+    this.renderer.text(`Combo ${this.combo}  x${tier.toFixed(2)}`, 24, 62, 16, "#e8c978");
     this.renderer.text(this.feedback, 480, 390, 20, "#f1d58d", "center");
   }
 
