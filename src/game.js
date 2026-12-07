@@ -2,6 +2,7 @@ import { Renderer } from "./renderer.js";
 import { Input } from "./input.js";
 import { StateManager, GameState } from "./state.js";
 import { LEVELS } from "./levels.js";
+import { Player } from "./player.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -17,6 +18,7 @@ export class Game {
     this.threadRemaining = 100;
     this.combo = 0;
     this.seamProgress = 0;
+    this.player = new Player();
   }
 
   start() {
@@ -31,7 +33,22 @@ export class Game {
     requestAnimationFrame((nextTime) => this.loop(nextTime));
   }
 
-  update(_deltaTime) {}
+  update(deltaTime) {
+    if (this.states.state === GameState.MENU && this.input.consume("Enter")) {
+      this.states.setForStart(GameState.INTRO);
+    } else if (this.states.state === GameState.INTRO && this.input.consume("Enter")) {
+      this.states.setForStart(GameState.PLAYING);
+    } else if (this.states.state === GameState.PLAYING) {
+      if (this.input.consume("Escape") || this.input.consume("KeyP")) {
+        this.states.transition(GameState.PAUSED);
+      } else {
+        this.player.update(deltaTime, this.input);
+      }
+    } else if (this.states.state === GameState.PAUSED && this.input.consume("Enter")) {
+      this.states.transition(GameState.PLAYING);
+    }
+    this.input.endFrame();
+  }
 
   render() {
     this.renderer.clear();
@@ -40,6 +57,11 @@ export class Game {
     else this.drawClockwork();
 
     if (this.states.state === GameState.MENU) this.drawMenu();
+    else if (this.states.state === GameState.INTRO) this.drawIntroduction();
+    else if (this.states.state === GameState.PLAYING) {
+      this.player.render(this.renderer);
+      this.drawHud();
+    } else if (this.states.state === GameState.PAUSED) this.drawPause();
   }
 
   drawAttic() {
@@ -134,5 +156,21 @@ export class Game {
     this.renderer.text("CUCKOO BOBBIN", 480, 190, 62, "#f2cb78", "center");
     this.renderer.text("Press Enter to open the clockmaker's attic", 480, 250, 22, "#e8d8b6", "center");
     this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 292, 18, "#b89d70", "center");
+  }
+
+  drawIntroduction() {
+    const level = LEVELS[this.levelIndex];
+    this.renderer.text(level.name, 480, 210, 44, "#f2cb78", "center");
+    this.renderer.text("Press Enter to begin winding", 480, 280, 22, "#e8d8b6", "center");
+  }
+
+  drawPause() {
+    this.renderer.text("PAUSED", 480, 250, 44, "#f2cb78", "center");
+    this.renderer.text("Press Enter to resume", 480, 300, 20, "#e8d8b6", "center");
+  }
+
+  drawHud() {
+    this.renderer.text(`Thread ${Math.max(0, Math.round(this.threadRemaining))}%`, 24, 32, 18);
+    this.renderer.text(`Time ${Math.max(0, Math.ceil(this.timeRemaining))}`, 936, 32, 18, "#f7dea5", "right");
   }
 }
