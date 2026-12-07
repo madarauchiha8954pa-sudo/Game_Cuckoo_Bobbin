@@ -23,6 +23,10 @@ export class Game {
     this.player = new Player();
     this.bobbin = new Bobbin();
     this.thread = new ThreadSystem(LEVELS[this.levelIndex].thread);
+    this.patternIndex = 0;
+    this.patternStep = 0;
+    this.score = 0;
+    this.feedback = "";
   }
 
   start() {
@@ -41,6 +45,7 @@ export class Game {
     if (this.states.state === GameState.MENU && this.input.consume("Enter")) {
       this.states.setForStart(GameState.INTRO);
     } else if (this.states.state === GameState.INTRO && this.input.consume("Enter")) {
+      this.startLevel();
       this.states.setForStart(GameState.PLAYING);
     } else if (this.states.state === GameState.PLAYING) {
       if (this.input.consume("Escape") || this.input.consume("KeyP")) {
@@ -60,15 +65,19 @@ export class Game {
           );
           if (Math.hypot(this.player.x - nearest.x, this.player.y - nearest.y) < 58) {
             this.bobbin.select(nearest.id);
-            this.thread.consume(1.4);
+            this.registerWinding(nearest.id);
           }
         }
         this.threadRemaining = (this.thread.remaining / this.thread.capacity) * 100;
         this.timeRemaining -= deltaTime;
         if (this.timeRemaining <= 0) this.states.setForStart(GameState.GAME_OVER);
+        if (this.thread.remaining <= 0) this.states.setForStart(GameState.GAME_OVER);
       }
     } else if (this.states.state === GameState.PAUSED && this.input.consume("Enter")) {
       this.states.transition(GameState.PLAYING);
+    } else if ((this.states.state === GameState.COMPLETED || this.states.state === GameState.GAME_OVER)
+      && this.input.consume("Enter")) {
+      this.states.setForStart(GameState.MENU);
     }
     this.input.endFrame();
   }
@@ -87,6 +96,57 @@ export class Game {
       this.thread.render(this.renderer);
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
+    else if (this.states.state === GameState.COMPLETED) this.drawCompletion();
+    else if (this.states.state === GameState.GAME_OVER) this.drawGameOver();
+  }
+
+  startLevel() {
+    const level = LEVELS[this.levelIndex];
+    this.timeRemaining = level.time;
+    this.threadRemaining = level.thread;
+    this.thread = new ThreadSystem(level.thread);
+    this.patternIndex = 0;
+    this.patternStep = 0;
+    this.score = 0;
+    this.combo = 0;
+    this.seamProgress = 0;
+  }
+
+  registerWinding(id) {
+    const pattern = LEVELS[this.levelIndex].patterns[this.patternIndex];
+    if (pattern[this.patternStep] === id) {
+      this.patternStep++;
+      this.thread.consume(1.4);
+      this.score += 100;
+      this.feedback = "Clean pass";
+      if (this.patternStep === pattern.length) {
+        this.patternIndex = (this.patternIndex + 1) % LEVELS[this.levelIndex].patterns.length;
+        this.patternStep = 0;
+        this.score += 500;
+        this.seamProgress++;
+        this.feedback = "Seam complete";
+        if (this.seamProgress >= 3) {
+          this.states.setForStart(GameState.COMPLETED);
+          this.saveProgress();
+        }
+      }
+    } else {
+      this.patternStep = 0;
+      this.thread.consume(5.5, 1.8);
+      this.score = Math.max(0, this.score - 75);
+      this.feedback = "Tension spoiled";
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem("cuckooBobbinProgress", JSON.stringify({
+        unlockedLevel: Math.min(2, this.levelIndex + 2),
+        highScore: this.score
+      }));
+    } catch (error) {
+      console.warn("Progress could not be saved", error);
+    }
   }
 
   drawAttic() {
@@ -197,5 +257,21 @@ export class Game {
   drawHud() {
     this.renderer.text(`Thread ${Math.max(0, Math.round(this.threadRemaining))}%`, 24, 32, 18);
     this.renderer.text(`Time ${Math.max(0, Math.ceil(this.timeRemaining))}`, 936, 32, 18, "#f7dea5", "right");
+    const pattern = LEVELS[this.levelIndex].patterns[this.patternIndex];
+    this.renderer.text(`Seam: ${pattern.map((id, i) => i === this.patternStep ? `[${id}]` : id).join("  ")}`,
+      480, 32, 18, "#f7dea5", "center");
+    this.renderer.text(this.feedback, 480, 390, 20, "#f1d58d", "center");
+  }
+
+  drawCompletion() {
+    this.renderer.text("SEAM COMPLETE", 480, 210, 48, "#f2cb78", "center");
+    this.renderer.text(`Score ${this.score}`, 480, 270, 26, "#e8d8b6", "center");
+    this.renderer.text("Press Enter to return", 480, 320, 20, "#b89d70", "center");
+  }
+
+  drawGameOver() {
+    this.renderer.text("THE CLOCK HAS STOPPED", 480, 210, 42, "#d7b66f", "center");
+    this.renderer.text(`Score ${this.score}`, 480, 270, 26, "#e8d8b6", "center");
+    this.renderer.text("Press Enter to return", 480, 320, 20, "#b89d70", "center");
   }
 }
