@@ -52,6 +52,7 @@ export class Game {
     if (this.states.state === GameState.MENU) {
       if (this.input.consume("Digit1")) this.levelIndex = 0;
       if (this.input.consume("Digit2")) this.levelIndex = 1;
+      if (this.input.consume("Digit3")) this.levelIndex = 2;
       if (this.input.consume("Enter")) {
         this.audio.unlock();
         this.states.setForStart(GameState.INTRO);
@@ -118,7 +119,8 @@ export class Game {
     this.renderer.clear();
     const ctx = this.ctx;
     if (this.levelIndex === 0) this.drawAttic();
-    else this.drawClockwork();
+    else if (this.levelIndex === 1) this.drawClockwork();
+    else this.drawGrandClockwork();
 
     if (this.states.state === GameState.MENU) this.drawMenu();
     else if (this.states.state === GameState.INTRO) this.drawIntroduction();
@@ -235,6 +237,61 @@ export class Game {
     this.drawAmbientGears();
   }
 
+  drawGrandClockwork() {
+    const ctx = this.ctx;
+    const gradient = ctx.createLinearGradient(0, 0, 960, 540);
+    gradient.addColorStop(0, "#38240e");
+    gradient.addColorStop(0.5, "#17100b");
+    gradient.addColorStop(1, "#090704");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 960, 540);
+
+    ctx.fillStyle = "#24170e";
+    ctx.beginPath();
+    ctx.moveTo(330, 405);
+    ctx.lineTo(330, 80);
+    ctx.quadraticCurveTo(480, 25, 630, 80);
+    ctx.lineTo(630, 405);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#a57a3f";
+    ctx.lineWidth = 8;
+    ctx.stroke();
+
+    ctx.fillStyle = "#c69a50";
+    ctx.beginPath();
+    ctx.arc(480, 190, 78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1b130c";
+    ctx.beginPath();
+    ctx.arc(480, 190, 64, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#d9b766";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(480, 190, 64, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const time = performance.now() / 1000;
+    const hourAngle = time * 0.08;
+    ctx.save();
+    ctx.translate(480, 190);
+    ctx.rotate(hourAngle);
+    ctx.strokeStyle = "#d8bd78";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -48);
+    ctx.stroke();
+    ctx.restore();
+
+    this.drawGear(365, 105, 48, time * 0.25);
+    this.drawGear(595, 105, 48, time * -0.28);
+    this.drawGear(760, 330, 64, time * 0.18);
+    this.drawGear(180, 320, 58, time * -0.16);
+    this.drawBench();
+  }
+
   drawBench() {
     const ctx = this.ctx;
     ctx.fillStyle = "#2d190d";
@@ -281,7 +338,7 @@ export class Game {
 
   drawMenu() {
     this.renderer.text("CUCKOO BOBBIN", 480, 190, 62, "#f2cb78", "center");
-    this.renderer.text("1 - Clockmaker's Attic     2 - Unsynchronized Clock", 480, 250, 22, "#e8d8b6", "center");
+    this.renderer.text("1 Attic   2 Unsynchronized   3 Grand Clockwork", 480, 250, 22, "#e8d8b6", "center");
     this.renderer.text("Press Enter to open the selected clock", 480, 280, 18, "#b89d70", "center");
     this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 292, 18, "#b89d70", "center");
   }
@@ -303,8 +360,11 @@ export class Game {
         this.renderer.text("Thread is limited. Mistakes consume extra thread.", 480, 292, 22, "#e8d8b6", "center");
         this.renderer.text("Press Enter to begin winding", 480, 340, 18, "#b89d70", "center");
       }
-    } else {
+    } else if (this.levelIndex === 1) {
       this.renderer.text("Unsynchronized weights are active", 480, 280, 22, "#e8d8b6", "center");
+      this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
+    } else {
+      this.renderer.text("Three nodes, rotating gears and thread transfer", 480, 280, 22, "#e8d8b6", "center");
       this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
     }
   }
