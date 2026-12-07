@@ -411,14 +411,16 @@ export class Game {
   }
 
   drawMenu() {
-    this.renderer.text("CUCKOO BOBBIN", 480, 190, 62, "#f2cb78", "center");
-    this.renderer.text("1 Attic   2 Unsynchronized   3 Grand Clockwork", 480, 250, 22, "#e8d8b6", "center");
-    this.renderer.text(
-      `Locked: ${[1, 2].filter((level) => !this.progress.isUnlocked(level)).map((level) => level + 1).join(", ") || "none"}`,
-      480, 268, 15, "#b89d70", "center"
-    );
-    this.renderer.text("Press Enter to open the selected clock", 480, 280, 18, "#b89d70", "center");
-    this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 292, 18, "#b89d70", "center");
+    this.renderer.text("CUCKOO BOBBIN", 480, 150, 62, "#f2cb78", "center");
+    this.renderer.text("1 Attic   2 Unsynchronized   3 Grand Clockwork", 480, 220, 22, "#e8d8b6", "center");
+    const locked = [
+      this.progress.isUnlocked(1) ? null : "2 Clock",
+      this.progress.isUnlocked(2) ? null : "3 Grand"
+    ].filter(Boolean);
+    this.renderer.text(locked.length ? `Locked: ${locked.join("  |  ")}` : "All levels unlocked",
+      480, 252, 16, "#b89d70", "center");
+    this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 302, 18, "#b89d70", "center");
+    this.renderer.text("Press Enter to open the selected clock", 480, 332, 18, "#b89d70", "center");
     this.drawButton("1 Attic", 210, 390, 170, 54);
     this.drawButton("2 Clock", 395, 390, 170, 54);
     this.drawButton("3 Grand", 580, 390, 170, 54);
