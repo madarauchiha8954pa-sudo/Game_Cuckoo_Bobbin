@@ -40,6 +40,7 @@ export class Game {
     this.transferReady = false;
     this.progress = new Progress();
     this.menuMode = null;
+    this.tickCooldown = 0;
   }
 
   start() {
@@ -56,6 +57,7 @@ export class Game {
 
   update(deltaTime) {
     const click = this.input.clicks[0];
+    if (this.input.consume("KeyM")) this.audio.setMuted(!this.audio.muted);
     if (this.states.state === GameState.MENU) {
       if (this.input.consume("Digit1")) this.levelIndex = 0;
       if (this.input.consume("Digit2") && this.progress.isUnlocked(1)) this.levelIndex = 1;
@@ -139,6 +141,11 @@ export class Game {
         }
         this.threadRemaining = (this.thread.remaining / this.thread.capacity) * 100;
         this.timeRemaining -= deltaTime;
+        this.tickCooldown -= deltaTime;
+        if (this.timeRemaining <= 15 && this.tickCooldown <= 0) {
+          this.tickCooldown = 1;
+          this.audio.tone(280, 0.05, 0.03);
+        }
         if (this.timeRemaining <= 0) this.states.setForStart(GameState.GAME_OVER);
         if (this.thread.remaining <= 0) this.states.setForStart(GameState.GAME_OVER);
       }
@@ -456,6 +463,7 @@ export class Game {
       480, 32, 18, "#f7dea5", "center");
     const tier = 1 + Math.floor(this.combo / 4) * 0.25;
     this.renderer.text(`Combo ${this.combo}  x${tier.toFixed(2)}`, 24, 62, 16, "#e8c978");
+    this.renderer.text(this.audio.muted ? "Sound muted (M)" : "Sound on (M)", 936, 92, 14, "#b89d70", "right");
     if (this.levelIndex === 2) {
       this.renderer.text(this.transferReady ? "Transfer ready" : "Transfer needed for C", 936, 62, 16,
         this.transferReady ? "#f1d58d" : "#d99a62", "right");
