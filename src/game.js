@@ -8,6 +8,7 @@ import { ThreadSystem } from "./thread.js";
 import { CuckooWeights } from "./cuckoo.js";
 import { circlesOverlap } from "./collision.js";
 import { AudioEngine } from "./audio.js";
+import { GearPlatforms } from "./gears.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -34,6 +35,7 @@ export class Game {
     this.tutorialStep = 0;
     this.cuckooWeights = new CuckooWeights(0);
     this.audio = new AudioEngine();
+    this.gearPlatforms = new GearPlatforms();
   }
 
   start() {
@@ -83,6 +85,18 @@ export class Game {
               this.feedback = "Cuckoo collision";
               this.audio.error();
               this.player.pendulum.angularVelocity *= -0.55;
+            }
+          }
+          if (LEVELS[this.levelIndex].gearsEnabled) {
+            this.gearPlatforms.update(deltaTime);
+            this.collisionCooldown = Math.max(0, this.collisionCooldown - deltaTime);
+            if (this.collisionCooldown <= 0 && this.gearPlatforms.collidesWithPlayer(this.player)) {
+              this.collisionCooldown = 1;
+              this.thread.consume(2.8, 1.4);
+              this.combo = 0;
+              this.feedback = "Gear interference";
+              this.player.pendulum.angularVelocity *= -0.4;
+              this.audio.error();
             }
           }
         }
@@ -137,6 +151,9 @@ export class Game {
       this.thread.render(this.renderer);
       if (LEVELS[this.levelIndex].weightsEnabled) {
         this.cuckooWeights.render(this.renderer);
+      }
+      if (LEVELS[this.levelIndex].gearsEnabled) {
+        this.gearPlatforms.render(this.renderer);
       }
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
