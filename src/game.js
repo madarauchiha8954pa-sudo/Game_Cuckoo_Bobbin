@@ -23,7 +23,6 @@ export class Game {
     this.threadRemaining = 100;
     this.combo = 0;
     this.seamProgress = 0;
-    this.cuckooWeights = new CuckooWeights(level.weightCount);
     this.collisionCooldown = 0;
     this.player = new Player();
     this.bobbin = new Bobbin();
@@ -166,7 +165,7 @@ export class Game {
         this.timeRemaining += 3;
         this.seamProgress++;
         this.feedback = "Seam complete";
-        if (this.seamProgress >= 3) {
+        if (this.seamProgress >= LEVELS[this.levelIndex].seamGoal) {
           this.states.setForStart(GameState.COMPLETED);
           this.saveProgress();
         }
