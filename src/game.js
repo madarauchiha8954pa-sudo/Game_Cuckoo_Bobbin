@@ -39,6 +39,7 @@ export class Game {
     this.gearPlatforms = new GearPlatforms();
     this.transferReady = false;
     this.progress = new Progress();
+    this.menuMode = null;
   }
 
   start() {
@@ -54,6 +55,7 @@ export class Game {
   }
 
   update(deltaTime) {
+    const click = this.input.clicks[0];
     if (this.states.state === GameState.MENU) {
       if (this.input.consume("Digit1")) this.levelIndex = 0;
       if (this.input.consume("Digit2") && this.progress.isUnlocked(1)) this.levelIndex = 1;
@@ -62,12 +64,21 @@ export class Game {
         this.audio.unlock();
         this.states.setForStart(GameState.INTRO);
       }
-    } else if (this.states.state === GameState.INTRO && this.input.consume("Enter")) {
-      if (this.levelIndex === 0 && this.tutorialStep < 3) {
-        this.tutorialStep++;
-      } else {
-        this.startLevel();
-        this.states.setForStart(GameState.PLAYING);
+      if (click) {
+        this.audio.unlock();
+        if (this.hit(click, 210, 390, 170, 54)) this.levelIndex = 0;
+        if (this.hit(click, 395, 390, 170, 54) && this.progress.isUnlocked(1)) this.levelIndex = 1;
+        if (this.hit(click, 580, 390, 170, 54) && this.progress.isUnlocked(2)) this.levelIndex = 2;
+        if (this.hit(click, 380, 460, 200, 48)) this.states.setForStart(GameState.INTRO);
+      }
+    } else if (this.states.state === GameState.INTRO) {
+      const advance = this.input.consume("Enter") || (click && this.hit(click, 380, 450, 200, 48));
+      if (advance) {
+        if (this.levelIndex === 0 && this.tutorialStep < 3) this.tutorialStep++;
+        else {
+          this.startLevel();
+          this.states.setForStart(GameState.PLAYING);
+        }
       }
     } else if (this.states.state === GameState.PLAYING) {
       if (this.input.consume("Escape") || this.input.consume("KeyP")) {
@@ -131,11 +142,28 @@ export class Game {
         if (this.timeRemaining <= 0) this.states.setForStart(GameState.GAME_OVER);
         if (this.thread.remaining <= 0) this.states.setForStart(GameState.GAME_OVER);
       }
-    } else if (this.states.state === GameState.PAUSED && this.input.consume("Enter")) {
-      this.states.transition(GameState.PLAYING);
-    } else if ((this.states.state === GameState.COMPLETED || this.states.state === GameState.GAME_OVER)
-      && this.input.consume("Enter")) {
-      this.states.setForStart(GameState.MENU);
+    } else if (this.states.state === GameState.PAUSED) {
+      if (this.input.consume("Enter") || (click && this.hit(click, 380, 330, 200, 44))) {
+        this.states.transition(GameState.PLAYING);
+      } else if (click && this.hit(click, 380, 380, 200, 44)) {
+        this.startLevel();
+        this.states.transition(GameState.PLAYING);
+      } else if (click && this.hit(click, 380, 430, 200, 44)) {
+        this.states.transition(GameState.MENU);
+      }
+    } else if (this.states.state === GameState.COMPLETED) {
+      if (this.input.consume("Enter") || (click && this.hit(click, 380, 350, 200, 44))) {
+        this.states.setForStart(GameState.MENU);
+      } else if (click && this.hit(click, 380, 400, 200, 44)) {
+        this.startLevel();
+        this.states.setForStart(GameState.PLAYING);
+      }
+    } else if (this.states.state === GameState.GAME_OVER) {
+      if (this.input.consume("Enter") || (click && this.hit(click, 380, 350, 200, 44))) {
+        this.startLevel();
+        this.states.setForStart(GameState.PLAYING);
+      }
+      else if (click && this.hit(click, 380, 400, 200, 44)) this.states.setForStart(GameState.MENU);
     }
     this.input.endFrame();
   }
@@ -378,6 +406,10 @@ export class Game {
     );
     this.renderer.text("Press Enter to open the selected clock", 480, 280, 18, "#b89d70", "center");
     this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 292, 18, "#b89d70", "center");
+    this.drawButton("1 Attic", 210, 390, 170, 54);
+    this.drawButton("2 Clock", 395, 390, 170, 54);
+    this.drawButton("3 Grand", 580, 390, 170, 54);
+    this.drawButton("Play", 380, 460, 200, 48);
   }
 
   drawIntroduction() {
@@ -401,6 +433,7 @@ export class Game {
       this.renderer.text("Unsynchronized weights are active", 480, 280, 22, "#e8d8b6", "center");
       this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
     } else {
+    this.drawButton("Continue", 380, 450, 200, 48); else {
       this.renderer.text("Three nodes, rotating gears and thread transfer", 480, 280, 22, "#e8d8b6", "center");
       this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
       this.renderer.text("Press T to transfer thread", 480, 355, 16, "#b89d70", "center");
@@ -410,6 +443,9 @@ export class Game {
   drawPause() {
     this.renderer.text("PAUSED", 480, 250, 44, "#f2cb78", "center");
     this.renderer.text("Press Enter to resume", 480, 300, 20, "#e8d8b6", "center");
+    this.drawButton("Resume", 380, 330, 200, 44);
+    this.drawButton("Restart", 380, 380, 200, 44);
+    this.drawButton("Main Menu", 380, 430, 200, 44);
   }
 
   drawHud() {
@@ -431,11 +467,33 @@ export class Game {
     this.renderer.text("SEAM COMPLETE", 480, 210, 48, "#f2cb78", "center");
     this.renderer.text(`Score ${this.score}`, 480, 270, 26, "#e8d8b6", "center");
     this.renderer.text("Press Enter to return", 480, 320, 20, "#b89d70", "center");
+    this.drawButton("Continue", 380, 350, 200, 44);
+    this.drawButton("Replay", 380, 400, 200, 44);
   }
 
   drawGameOver() {
     this.renderer.text("THE CLOCK HAS STOPPED", 480, 210, 42, "#d7b66f", "center");
     this.renderer.text(`Score ${this.score}`, 480, 270, 26, "#e8d8b6", "center");
     this.renderer.text("Press Enter to return", 480, 320, 20, "#b89d70", "center");
+    this.drawButton("Retry", 380, 350, 200, 44);
+    this.drawButton("Main Menu", 380, 400, 200, 44);
+  }
+
+  hit(point, x, y, width, height) {
+    return point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;
+  }
+
+  drawButton(label, x, y, width, height) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = "rgba(46, 31, 18, 0.92)";
+    ctx.strokeStyle = "#d1ad68";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    this.renderer.text(label, x + width / 2, y + height / 2, 18, "#f3dea9", "center");
   }
 }
