@@ -27,6 +27,7 @@ export class Game {
     this.patternStep = 0;
     this.score = 0;
     this.feedback = "";
+    this.tutorialStep = 0;
   }
 
   start() {
@@ -45,8 +46,12 @@ export class Game {
     if (this.states.state === GameState.MENU && this.input.consume("Enter")) {
       this.states.setForStart(GameState.INTRO);
     } else if (this.states.state === GameState.INTRO && this.input.consume("Enter")) {
-      this.startLevel();
-      this.states.setForStart(GameState.PLAYING);
+      if (this.levelIndex === 0 && this.tutorialStep < 3) {
+        this.tutorialStep++;
+      } else {
+        this.startLevel();
+        this.states.setForStart(GameState.PLAYING);
+      }
     } else if (this.states.state === GameState.PLAYING) {
       if (this.input.consume("Escape") || this.input.consume("KeyP")) {
         this.states.transition(GameState.PAUSED);
@@ -246,7 +251,24 @@ export class Game {
   drawIntroduction() {
     const level = LEVELS[this.levelIndex];
     this.renderer.text(level.name, 480, 210, 44, "#f2cb78", "center");
-    this.renderer.text("Press Enter to begin winding", 480, 280, 22, "#e8d8b6", "center");
+    if (this.levelIndex === 0) {
+      const lessons = [
+        "Use A / D or Arrow Keys to swing the bobbin",
+        "Move close to node A or B, then press E",
+        "Follow the bracketed seam pattern; clean passes extend time"
+      ];
+      this.renderer.text(`Tutorial ${this.tutorialStep + 1} / 4`, 480, 258, 18, "#b89d70", "center");
+      if (this.tutorialStep < 3) {
+        this.renderer.text(lessons[this.tutorialStep], 480, 292, 22, "#e8d8b6", "center");
+        this.renderer.text("Press Enter", 480, 340, 18, "#b89d70", "center");
+      } else {
+        this.renderer.text("Thread is limited. Mistakes consume extra thread.", 480, 292, 22, "#e8d8b6", "center");
+        this.renderer.text("Press Enter to begin winding", 480, 340, 18, "#b89d70", "center");
+      }
+    } else {
+      this.renderer.text("Unsynchronized weights are active", 480, 280, 22, "#e8d8b6", "center");
+      this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
+    }
   }
 
   drawPause() {
