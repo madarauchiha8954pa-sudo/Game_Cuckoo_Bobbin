@@ -1,4 +1,6 @@
 import { Renderer } from "./renderer.js";
+import { Input } from "./input.js";
+import { StateManager, GameState } from "./state.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -7,6 +9,13 @@ export class Game {
     this.ui = ui;
     this.lastTime = 0;
     this.renderer = new Renderer(canvas);
+    this.input = new Input();
+    this.states = new StateManager();
+    this.levelIndex = 0;
+    this.timeRemaining = 90;
+    this.threadRemaining = 100;
+    this.combo = 0;
+    this.seamProgress = 0;
   }
 
   start() {
