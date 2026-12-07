@@ -4,6 +4,7 @@ import { StateManager, GameState } from "./state.js";
 import { LEVELS } from "./levels.js";
 import { Player } from "./player.js";
 import { Bobbin } from "./bobbin.js";
+import { ThreadSystem } from "./thread.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -21,6 +22,7 @@ export class Game {
     this.seamProgress = 0;
     this.player = new Player();
     this.bobbin = new Bobbin();
+    this.thread = new ThreadSystem(LEVELS[this.levelIndex].thread);
   }
 
   start() {
@@ -46,6 +48,11 @@ export class Game {
       } else {
         this.player.update(deltaTime, this.input);
         this.bobbin.update(deltaTime);
+        this.thread.setRoute([
+          { x: this.player.x, y: this.player.y },
+          this.bobbin.node(this.bobbin.selected)
+        ]);
+        this.thread.release(deltaTime * 0.4);
         if (this.input.consume("KeyE") || this.input.consume("Space")) {
           const nearest = this.bobbin.nodes.reduce((best, node) =>
             Math.hypot(this.player.x - node.x, this.player.y - node.y) <
@@ -53,8 +60,10 @@ export class Game {
           );
           if (Math.hypot(this.player.x - nearest.x, this.player.y - nearest.y) < 58) {
             this.bobbin.select(nearest.id);
+            this.thread.consume(1.4);
           }
         }
+        this.threadRemaining = (this.thread.remaining / this.thread.capacity) * 100;
         this.timeRemaining -= deltaTime;
         if (this.timeRemaining <= 0) this.states.setForStart(GameState.GAME_OVER);
       }
@@ -75,6 +84,7 @@ export class Game {
     else if (this.states.state === GameState.PLAYING) {
       this.player.render(this.renderer);
       this.bobbin.render(this.renderer);
+      this.thread.render(this.renderer);
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
   }
