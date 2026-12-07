@@ -10,6 +10,7 @@ import { circlesOverlap } from "./collision.js";
 import { AudioEngine } from "./audio.js";
 import { GearPlatforms } from "./gears.js";
 import { Progress } from "./progress.js";
+import { Effects } from "./effects.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -41,6 +42,7 @@ export class Game {
     this.progress = new Progress();
     this.menuMode = null;
     this.tickCooldown = 0;
+    this.effects = new Effects();
   }
 
   start() {
@@ -57,6 +59,7 @@ export class Game {
 
   update(deltaTime) {
     const click = this.input.clicks[0];
+    this.effects.update(deltaTime);
     if (this.input.consume("KeyM")) this.audio.setMuted(!this.audio.muted);
     if (this.states.state === GameState.MENU) {
       if (this.input.consume("Digit1")) this.levelIndex = 0;
@@ -194,6 +197,7 @@ export class Game {
       if (LEVELS[this.levelIndex].gearsEnabled) {
         this.gearPlatforms.render(this.renderer);
       }
+      this.effects.render(this.renderer);
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
     else if (this.states.state === GameState.COMPLETED) this.drawCompletion();
@@ -235,6 +239,7 @@ export class Game {
       this.score += Math.round(100 * tier);
       this.feedback = "Clean pass";
       this.audio.success(this.combo);
+      this.effects.burst(this.player.x, this.player.y, "#f1d58d", 8);
       if (this.patternStep === pattern.length) {
         this.patternIndex = (this.patternIndex + 1) % LEVELS[this.levelIndex].patterns.length;
         this.patternStep = 0;
@@ -242,6 +247,7 @@ export class Game {
         this.timeRemaining += 3;
         this.seamProgress++;
         this.feedback = "Seam complete";
+        this.effects.burst(480, 330, "#eac46f", 28);
         if (this.seamProgress >= LEVELS[this.levelIndex].seamGoal) {
           this.states.setForStart(GameState.COMPLETED);
           this.saveProgress();
@@ -440,11 +446,11 @@ export class Game {
       this.renderer.text("Unsynchronized weights are active", 480, 280, 22, "#e8d8b6", "center");
       this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
     } else {
-    this.drawButton("Continue", 380, 450, 200, 48); else {
       this.renderer.text("Three nodes, rotating gears and thread transfer", 480, 280, 22, "#e8d8b6", "center");
       this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
       this.renderer.text("Press T to transfer thread", 480, 355, 16, "#b89d70", "center");
     }
+    this.drawButton("Continue", 380, 450, 200, 48);
   }
 
   drawPause() {
