@@ -43,8 +43,10 @@ export class Game {
   }
 
   update(deltaTime) {
-    if (this.states.state === GameState.MENU && this.input.consume("Enter")) {
-      this.states.setForStart(GameState.INTRO);
+    if (this.states.state === GameState.MENU) {
+      if (this.input.consume("Digit1")) this.levelIndex = 0;
+      if (this.input.consume("Digit2")) this.levelIndex = 1;
+      if (this.input.consume("Enter")) this.states.setForStart(GameState.INTRO);
     } else if (this.states.state === GameState.INTRO && this.input.consume("Enter")) {
       if (this.levelIndex === 0 && this.tutorialStep < 3) {
         this.tutorialStep++;
@@ -244,7 +246,8 @@ export class Game {
 
   drawMenu() {
     this.renderer.text("CUCKOO BOBBIN", 480, 190, 62, "#f2cb78", "center");
-    this.renderer.text("Press Enter to open the clockmaker's attic", 480, 250, 22, "#e8d8b6", "center");
+    this.renderer.text("1 - Clockmaker's Attic     2 - Unsynchronized Clock", 480, 250, 22, "#e8d8b6", "center");
+    this.renderer.text("Press Enter to open the selected clock", 480, 280, 18, "#b89d70", "center");
     this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 292, 18, "#b89d70", "center");
   }
 
