@@ -5,6 +5,7 @@ import { LEVELS } from "./levels.js";
 import { Player } from "./player.js";
 import { Bobbin } from "./bobbin.js";
 import { ThreadSystem } from "./thread.js";
+import { CuckooWeights } from "./cuckoo.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -20,6 +21,7 @@ export class Game {
     this.threadRemaining = 100;
     this.combo = 0;
     this.seamProgress = 0;
+    this.cuckooWeights = new CuckooWeights(level.weightCount);
     this.player = new Player();
     this.bobbin = new Bobbin();
     this.thread = new ThreadSystem(LEVELS[this.levelIndex].thread);
@@ -28,6 +30,7 @@ export class Game {
     this.score = 0;
     this.feedback = "";
     this.tutorialStep = 0;
+    this.cuckooWeights = new CuckooWeights(0);
   }
 
   start() {
@@ -60,6 +63,9 @@ export class Game {
       } else {
         this.player.update(deltaTime, this.input);
         this.bobbin.update(deltaTime);
+        if (LEVELS[this.levelIndex].weightsEnabled) {
+          this.cuckooWeights.update(deltaTime);
+        }
         this.thread.setRoute([
           { x: this.player.x, y: this.player.y },
           this.bobbin.node(this.bobbin.selected)
@@ -101,6 +107,9 @@ export class Game {
       this.player.render(this.renderer);
       this.bobbin.render(this.renderer);
       this.thread.render(this.renderer);
+      if (LEVELS[this.levelIndex].weightsEnabled) {
+        this.cuckooWeights.render(this.renderer);
+      }
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
     else if (this.states.state === GameState.COMPLETED) this.drawCompletion();
