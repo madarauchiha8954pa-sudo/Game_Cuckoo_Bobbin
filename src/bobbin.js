@@ -7,6 +7,22 @@ export class Bobbin {
     this.selected = "A";
   }
 
+  configure(nodeCount) {
+    if (nodeCount >= 3) {
+      this.nodes = [
+        { id: "A", x: 270, y: 350, active: true, pulse: 0 },
+        { id: "B", x: 480, y: 300, active: false, pulse: 0 },
+        { id: "C", x: 690, y: 350, active: false, pulse: 0 }
+      ];
+    } else {
+      this.nodes = [
+        { id: "A", x: 300, y: 345, active: true, pulse: 0 },
+        { id: "B", x: 660, y: 345, active: false, pulse: 0 }
+      ];
+    }
+    this.selected = "A";
+  }
+
   update(deltaTime) {
     for (const node of this.nodes) {
       node.active = node.id === this.selected;
@@ -25,6 +41,11 @@ export class Bobbin {
   }
 
   render(renderer) {
+    if (this.nodes.length > 2) {
+      renderer.line([this.nodes[0], this.nodes[1], this.nodes[2]], "#c7a96d", 2);
+    } else {
+      renderer.line([this.nodes[0], this.nodes[1]], "#c7a96d", 2);
+    }
     for (const node of this.nodes) {
       const halo = 10 + Math.sin(node.pulse) * 3;
       renderer.circle(node.x, node.y, 39 + halo * 0.18, "#24150f", node.active ? "#f1d58d" : "#806442", 4);

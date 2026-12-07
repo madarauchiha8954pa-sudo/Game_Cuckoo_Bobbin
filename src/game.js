@@ -101,6 +101,13 @@ export class Game {
             this.registerWinding(nearest.id);
           }
         }
+        if (this.levelIndex === 2 && this.input.consume("KeyT")) {
+          this.thread.consume(2.2, 1.25);
+          this.thread.tension = Math.min(1, this.thread.tension + 0.12);
+          this.feedback = "Thread transferred";
+          this.score += 60;
+          this.audio.success(this.combo + 1);
+        }
         this.threadRemaining = (this.thread.remaining / this.thread.capacity) * 100;
         this.timeRemaining -= deltaTime;
         if (this.timeRemaining <= 0) this.states.setForStart(GameState.GAME_OVER);
@@ -139,6 +146,7 @@ export class Game {
 
   startLevel() {
     const level = LEVELS[this.levelIndex];
+    this.bobbin.configure(level.nodeCount || 2);
     this.timeRemaining = level.time;
     this.threadRemaining = level.thread;
     this.thread = new ThreadSystem(level.thread);
@@ -366,6 +374,7 @@ export class Game {
     } else {
       this.renderer.text("Three nodes, rotating gears and thread transfer", 480, 280, 22, "#e8d8b6", "center");
       this.renderer.text("Press Enter to begin", 480, 330, 18, "#b89d70", "center");
+      this.renderer.text("Press T to transfer thread", 480, 355, 16, "#b89d70", "center");
     }
   }
 
