@@ -9,6 +9,7 @@ import { CuckooWeights } from "./cuckoo.js";
 import { circlesOverlap } from "./collision.js";
 import { AudioEngine } from "./audio.js";
 import { GearPlatforms } from "./gears.js";
+import { Progress } from "./progress.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -37,6 +38,7 @@ export class Game {
     this.audio = new AudioEngine();
     this.gearPlatforms = new GearPlatforms();
     this.transferReady = false;
+    this.progress = new Progress();
   }
 
   start() {
@@ -54,8 +56,8 @@ export class Game {
   update(deltaTime) {
     if (this.states.state === GameState.MENU) {
       if (this.input.consume("Digit1")) this.levelIndex = 0;
-      if (this.input.consume("Digit2")) this.levelIndex = 1;
-      if (this.input.consume("Digit3")) this.levelIndex = 2;
+      if (this.input.consume("Digit2") && this.progress.isUnlocked(1)) this.levelIndex = 1;
+      if (this.input.consume("Digit3") && this.progress.isUnlocked(2)) this.levelIndex = 2;
       if (this.input.consume("Enter")) {
         this.audio.unlock();
         this.states.setForStart(GameState.INTRO);
@@ -221,14 +223,7 @@ export class Game {
   }
 
   saveProgress() {
-    try {
-      localStorage.setItem("cuckooBobbinProgress", JSON.stringify({
-        unlockedLevel: Math.min(2, this.levelIndex + 2),
-        highScore: this.score
-      }));
-    } catch (error) {
-      console.warn("Progress could not be saved", error);
-    }
+    this.progress.complete(this.levelIndex, this.score);
   }
 
   drawAttic() {
@@ -377,6 +372,10 @@ export class Game {
   drawMenu() {
     this.renderer.text("CUCKOO BOBBIN", 480, 190, 62, "#f2cb78", "center");
     this.renderer.text("1 Attic   2 Unsynchronized   3 Grand Clockwork", 480, 250, 22, "#e8d8b6", "center");
+    this.renderer.text(
+      `Locked: ${[1, 2].filter((level) => !this.progress.isUnlocked(level)).map((level) => level + 1).join(", ") || "none"}`,
+      480, 268, 15, "#b89d70", "center"
+    );
     this.renderer.text("Press Enter to open the selected clock", 480, 280, 18, "#b89d70", "center");
     this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 292, 18, "#b89d70", "center");
   }
