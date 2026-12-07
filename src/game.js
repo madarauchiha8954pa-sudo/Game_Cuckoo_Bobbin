@@ -1,6 +1,7 @@
 import { Renderer } from "./renderer.js";
 import { Input } from "./input.js";
 import { StateManager, GameState } from "./state.js";
+import { LEVELS } from "./levels.js";
 
 export class Game {
   constructor(canvas, ui) {
@@ -35,10 +36,103 @@ export class Game {
   render() {
     this.renderer.clear();
     const ctx = this.ctx;
+    if (this.levelIndex === 0) this.drawAttic();
+    else this.drawClockwork();
+
+    if (this.states.state === GameState.MENU) this.drawMenu();
+  }
+
+  drawAttic() {
+    const ctx = this.ctx;
     const gradient = ctx.createLinearGradient(0, 0, 0, this.canvas.height);
-    gradient.addColorStop(0, "#24150f");
-    gradient.addColorStop(1, "#080606");
+    gradient.addColorStop(0, "#321e13");
+    gradient.addColorStop(0.65, "#1a100b");
+    gradient.addColorStop(1, "#0b0806");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+    ctx.fillStyle = "#24150f";
+    ctx.fillRect(0, 60, 960, 390);
+    ctx.strokeStyle = "#70472b";
+    ctx.lineWidth = 6;
+    for (let x = 30; x < 960; x += 150) {
+      ctx.beginPath();
+      ctx.moveTo(x, 70);
+      ctx.lineTo(x - 25, 450);
+      ctx.stroke();
+    }
+    this.drawBench();
+    this.drawAmbientGears();
+  }
+
+  drawClockwork() {
+    const ctx = this.ctx;
+    const gradient = ctx.createLinearGradient(0, 0, 0, 540);
+    gradient.addColorStop(0, "#20182a");
+    gradient.addColorStop(1, "#09080b");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 960, 540);
+    ctx.fillStyle = "#17101c";
+    ctx.fillRect(0, 55, 960, 395);
+    ctx.strokeStyle = "#5d5268";
+    ctx.lineWidth = 5;
+    for (let x = 60; x < 960; x += 210) {
+      ctx.beginPath();
+      ctx.moveTo(x, 60);
+      ctx.lineTo(x + 80, 450);
+      ctx.stroke();
+    }
+    this.drawBench();
+    this.drawAmbientGears();
+  }
+
+  drawBench() {
+    const ctx = this.ctx;
+    ctx.fillStyle = "#2d190d";
+    ctx.fillRect(0, 420, 960, 120);
+    ctx.fillStyle = "#70462a";
+    ctx.fillRect(0, 410, 960, 18);
+    ctx.strokeStyle = "#a77a48";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(18, 428, 924, 76);
+  }
+
+  drawAmbientGears() {
+    const time = performance.now() / 1000;
+    [[90, 105, 42], [820, 145, 58], [720, 370, 34], [190, 350, 28]].forEach(([x, y, r], index) => {
+      this.drawGear(x, y, r, time * (index % 2 ? -0.28 : 0.28));
+    });
+  }
+
+  drawGear(x, y, radius, angle) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = "#9a7040";
+    ctx.strokeStyle = "#d3ad65";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const r = i % 2 === 0 ? radius : radius * 0.78;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.32, 0, Math.PI * 2);
+    ctx.fillStyle = "#24150f";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawMenu() {
+    this.renderer.text("CUCKOO BOBBIN", 480, 190, 62, "#f2cb78", "center");
+    this.renderer.text("Press Enter to open the clockmaker's attic", 480, 250, 22, "#e8d8b6", "center");
+    this.renderer.text("A / D move  -  W / S swing  -  E wind", 480, 292, 18, "#b89d70", "center");
   }
 }
