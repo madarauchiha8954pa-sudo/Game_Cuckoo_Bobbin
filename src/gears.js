@@ -1,5 +1,3 @@
-import { circlesOverlap } from "./collision.js";
-
 export class GearPlatforms {
   constructor() {
     this.platforms = [
@@ -13,10 +11,12 @@ export class GearPlatforms {
     for (const gear of this.platforms) gear.angle += gear.speed * gear.direction * deltaTime;
   }
 
-  collidesWithPlayer(player) {
-    return this.platforms.some((gear) => circlesOverlap(
-      { x: player.x, y: player.y }, 22, gear, gear.radius * 0.72
-    ));
+  resolvePlayerCollision(player) {
+    let collided = false;
+    for (const gear of this.platforms) {
+      if (player.resolveCircleCollision(gear, gear.radius * 0.86)) collided = true;
+    }
+    return collided;
   }
 
   render(renderer) {

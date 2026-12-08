@@ -6,7 +6,6 @@ import { Player } from "./player.js";
 import { Bobbin } from "./bobbin.js";
 import { ThreadSystem } from "./thread.js";
 import { CuckooWeights } from "./cuckoo.js";
-import { circlesOverlap } from "./collision.js";
 import { AudioEngine } from "./audio.js";
 import { GearPlatforms } from "./gears.js";
 import { Progress } from "./progress.js";
@@ -93,30 +92,25 @@ export class Game {
       } else {
         this.player.update(deltaTime, this.input);
         this.bobbin.update(deltaTime);
+        this.collisionCooldown = Math.max(0, this.collisionCooldown - deltaTime);
         if (LEVELS[this.levelIndex].weightsEnabled) {
           this.cuckooWeights.update(deltaTime);
-          this.collisionCooldown = Math.max(0, this.collisionCooldown - deltaTime);
           for (const weight of this.cuckooWeights.weights) {
-            if (this.collisionCooldown <= 0 && circlesOverlap(
-              { x: this.player.x, y: this.player.y }, 24, weight, weight.radius
-            )) {
+            if (this.player.resolveCircleCollision(weight, weight.radius) && this.collisionCooldown <= 0) {
               this.collisionCooldown = 1.2;
               this.thread.consume(3.5, 1.5);
               this.combo = 0;
               this.feedback = "Cuckoo collision";
               this.audio.error();
-              this.player.pendulum.angularVelocity *= -0.55;
             }
           }
           if (LEVELS[this.levelIndex].gearsEnabled) {
             this.gearPlatforms.update(deltaTime);
-            this.collisionCooldown = Math.max(0, this.collisionCooldown - deltaTime);
-            if (this.collisionCooldown <= 0 && this.gearPlatforms.collidesWithPlayer(this.player)) {
-              this.collisionCooldown = 1;
+            if (this.gearPlatforms.resolvePlayerCollision(this.player) && this.collisionCooldown <= 0) {
+              this.collisionCooldown = 1.2;
               this.thread.consume(2.8, 1.4);
               this.combo = 0;
               this.feedback = "Gear interference";
-              this.player.pendulum.angularVelocity *= -0.4;
               this.audio.error();
             }
           }
@@ -153,8 +147,10 @@ export class Game {
           this.tickCooldown = 1;
           this.audio.tone(280, 0.05, 0.03);
         }
-        if (this.timeRemaining <= 0) this.states.setForStart(GameState.GAME_OVER);
-        if (this.thread.remaining <= 0) this.states.setForStart(GameState.GAME_OVER);
+        if (this.states.state === GameState.PLAYING &&
+          (this.timeRemaining <= 0 || this.thread.remaining <= 0)) {
+          this.states.setForStart(GameState.GAME_OVER);
+        }
       }
     } else if (this.states.state === GameState.PAUSED) {
       if (this.input.consume("Enter") || (click && this.hit(click, 380, 330, 200, 44))) {
@@ -485,7 +481,7 @@ export class Game {
   }
 
   drawCompletion() {
-    this.renderer.text("SEAM COMPLETE", 480, 210, 48, "#f2cb78", "center");
+    this.renderer.text("THREAD COMPLETE", 480, 210, 48, "#f2cb78", "center");
     this.renderer.text(`Score ${this.score}`, 480, 270, 26, "#e8d8b6", "center");
     this.renderer.text("Press Enter to return", 480, 320, 20, "#b89d70", "center");
     this.drawButton("Continue", 380, 350, 200, 44);

@@ -5,6 +5,8 @@ export class Pendulum {
     this.length = length;
     this.angle = 0.15;
     this.angularVelocity = 0;
+    this.minAngle = -1.05;
+    this.maxAngle = 1.05;
   }
 
   update(deltaTime, input) {
@@ -19,7 +21,7 @@ export class Pendulum {
     if (input.down("KeyS", "ArrowDown")) this.angularVelocity += 0.8 * deltaTime;
 
     this.angle += this.angularVelocity * deltaTime;
-    this.angle = Math.max(-1.05, Math.min(1.05, this.angle));
+    this.angle = Math.max(this.minAngle, Math.min(this.maxAngle, this.angle));
   }
 
   get bobPosition() {

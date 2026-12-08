@@ -4,7 +4,7 @@ export class CuckooWeights {
       x: 200 + index * 280,
       y: 180,
       baseY: 180 + (index % 2) * 100,
-      radius: 20,
+      radius: 27,
       speed: 0.65 + index * 0.22,
       phase: index * 1.7,
       direction: index % 2 ? -1 : 1
