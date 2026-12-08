@@ -195,7 +195,8 @@ export class Game {
     else if (this.states.state === GameState.INTRO) this.drawIntroduction();
     else if (this.states.state === GameState.PLAYING) {
       this.player.render(this.renderer);
-      this.bobbin.render(this.renderer);
+      const foregroundNode = this.levelIndex === 2 ? "B" : null;
+      this.bobbin.render(this.renderer, foregroundNode);
       this.thread.render(this.renderer);
       if (LEVELS[this.levelIndex].gearsEnabled) {
         this.gearPlatforms.render(this.renderer);
@@ -204,6 +205,7 @@ export class Game {
       if (LEVELS[this.levelIndex].weightsEnabled) {
         this.cuckooWeights.render(this.renderer);
       }
+      if (foregroundNode) this.bobbin.renderNode(this.renderer, foregroundNode);
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
     else if (this.states.state === GameState.COMPLETED) this.drawCompletion();
