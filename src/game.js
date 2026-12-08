@@ -13,6 +13,8 @@ import { Progress } from "./progress.js";
 import { Effects } from "./effects.js";
 
 export class Game {
+  static WIND_RANGE = 164;
+
   constructor(canvas, ui) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
@@ -129,9 +131,11 @@ export class Game {
             Math.hypot(this.player.x - node.x, this.player.y - node.y) <
             Math.hypot(this.player.x - best.x, this.player.y - best.y) ? node : best
           );
-          if (Math.hypot(this.player.x - nearest.x, this.player.y - nearest.y) < 58) {
+          if (Math.hypot(this.player.x - nearest.x, this.player.y - nearest.y) <= Game.WIND_RANGE) {
             this.bobbin.select(nearest.id);
             this.registerWinding(nearest.id);
+          } else {
+            this.feedback = `Swing closer to node ${nearest.id}`;
           }
         }
         if (this.levelIndex === 2 && this.input.consume("KeyT")) {
@@ -210,6 +214,7 @@ export class Game {
     this.timeRemaining = level.time;
     this.threadRemaining = level.thread;
     this.thread = new ThreadSystem(level.thread);
+    this.cuckooWeights = new CuckooWeights(level.weightCount);
     this.patternIndex = 0;
     this.patternStep = 0;
     this.score = 0;
