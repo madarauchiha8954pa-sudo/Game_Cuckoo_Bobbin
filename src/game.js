@@ -25,6 +25,7 @@ export class Game {
     this.levelIndex = 0;
     this.timeRemaining = 90;
     this.threadRemaining = 100;
+    this.failureReason = "";
     this.combo = 0;
     this.seamProgress = 0;
     this.collisionCooldown = 0;
@@ -149,8 +150,11 @@ export class Game {
           this.tickCooldown = 1;
           this.audio.tone(280, 0.05, 0.03);
         }
-        if (this.states.state === GameState.PLAYING &&
-          (this.timeRemaining <= 0 || this.thread.remaining <= 0)) {
+        if (this.states.state === GameState.PLAYING && this.timeRemaining <= 0) {
+          this.failureReason = "Time ran out";
+          this.states.setForStart(GameState.GAME_OVER);
+        } else if (this.states.state === GameState.PLAYING && this.thread.remaining <= 0) {
+          this.failureReason = "Thread spool empty";
           this.states.setForStart(GameState.GAME_OVER);
         }
       }
@@ -211,6 +215,7 @@ export class Game {
     this.bobbin.configure(level.nodeCount || 2);
     this.timeRemaining = level.time;
     this.threadRemaining = level.thread;
+    this.failureReason = "";
     this.thread = new ThreadSystem(level.thread);
     this.cuckooWeights = new CuckooWeights(level.weightCount);
     this.patternIndex = 0;
@@ -234,7 +239,8 @@ export class Game {
     }
     if (pattern[this.patternStep] === id) {
       if (!this.thread.consume(1.4)) {
-        this.feedback = "Not enough thread to wind";
+        this.failureReason = "Not enough thread to wind";
+        this.feedback = this.failureReason;
         this.states.setForStart(GameState.GAME_OVER);
         this.audio.error();
         return;
@@ -497,7 +503,8 @@ export class Game {
 
   drawGameOver() {
     this.renderer.text("THE CLOCK HAS STOPPED", 480, 210, 42, "#d7b66f", "center");
-    this.renderer.text(`Score ${this.score}`, 480, 270, 26, "#e8d8b6", "center");
+    this.renderer.text(this.failureReason || "The clockwork has stopped", 480, 255, 20, "#e8d8b6", "center");
+    this.renderer.text(`Score ${this.score}`, 480, 290, 26, "#e8d8b6", "center");
     this.renderer.text("Press Enter to return", 480, 320, 20, "#b89d70", "center");
     this.drawButton("Retry", 380, 350, 200, 44);
     this.drawButton("Main Menu", 380, 400, 200, 44);
