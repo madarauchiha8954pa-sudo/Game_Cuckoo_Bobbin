@@ -98,7 +98,6 @@ export class Game {
           for (const weight of this.cuckooWeights.weights) {
             if (this.player.resolveCircleCollision(weight, weight.radius) && this.collisionCooldown <= 0) {
               this.collisionCooldown = 1.2;
-              this.thread.consume(3.5, 1.5);
               this.combo = 0;
               this.feedback = "Cuckoo collision";
               this.audio.error();
@@ -108,7 +107,6 @@ export class Game {
             this.gearPlatforms.update(deltaTime);
             if (this.gearPlatforms.resolvePlayerCollision(this.player) && this.collisionCooldown <= 0) {
               this.collisionCooldown = 1.2;
-              this.thread.consume(2.8, 1.4);
               this.combo = 0;
               this.feedback = "Gear interference";
               this.audio.error();
@@ -133,12 +131,16 @@ export class Game {
           }
         }
         if (this.levelIndex === 2 && this.input.consume("KeyT")) {
-          this.thread.consume(2.2, 1.25);
-          this.thread.tension = Math.min(1, this.thread.tension + 0.12);
-          this.transferReady = true;
-          this.feedback = "Thread transferred";
-          this.score += 60;
-          this.audio.success(this.combo + 1);
+          if (this.thread.consume(2.2, 1.25)) {
+            this.thread.tension = Math.min(1, this.thread.tension + 0.12);
+            this.transferReady = true;
+            this.feedback = "Thread transferred";
+            this.score += 60;
+            this.audio.success(this.combo + 1);
+          } else {
+            this.feedback = "Not enough thread to transfer";
+            this.audio.error();
+          }
         }
         this.threadRemaining = (this.thread.remaining / this.thread.capacity) * 100;
         this.timeRemaining -= deltaTime;
@@ -223,17 +225,22 @@ export class Game {
     const pattern = LEVELS[this.levelIndex].patterns[this.patternIndex];
     if (this.levelIndex === 2 && id === "C" && !this.transferReady) {
       this.patternStep = 0;
-      this.thread.consume(6.5, 1.8);
+      const penaltyPaid = this.thread.consume(6.5, 1.8);
       this.combo = 0;
       this.score = Math.max(0, this.score - 120);
-      this.feedback = "Transfer required";
+      this.feedback = penaltyPaid ? "Transfer required" : "Transfer required; thread too low for penalty";
       this.audio.error();
       return;
     }
     if (pattern[this.patternStep] === id) {
+      if (!this.thread.consume(1.4)) {
+        this.feedback = "Not enough thread to wind";
+        this.states.setForStart(GameState.GAME_OVER);
+        this.audio.error();
+        return;
+      }
       this.patternStep++;
       if (this.levelIndex === 2 && id === "C") this.transferReady = false;
-      this.thread.consume(1.4);
       this.combo++;
       const tier = 1 + Math.floor(this.combo / 4) * 0.25;
       this.timeRemaining += 1.2 * tier;
@@ -256,10 +263,10 @@ export class Game {
       }
     } else {
       this.patternStep = 0;
-      this.thread.consume(5.5, 1.8);
+      const penaltyPaid = this.thread.consume(5.5, 1.8);
       this.score = Math.max(0, this.score - 75);
       this.combo = 0;
-      this.feedback = "Tension spoiled";
+      this.feedback = penaltyPaid ? "Tension spoiled" : "Tension spoiled; thread too low for penalty";
       this.audio.error();
     }
   }
