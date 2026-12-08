@@ -200,10 +200,10 @@ export class Game {
       if (LEVELS[this.levelIndex].gearsEnabled) {
         this.gearPlatforms.render(this.renderer);
       }
+      this.effects.render(this.renderer);
       if (LEVELS[this.levelIndex].weightsEnabled) {
         this.cuckooWeights.render(this.renderer);
       }
-      this.effects.render(this.renderer);
       this.drawHud();
     } else if (this.states.state === GameState.PAUSED) this.drawPause();
     else if (this.states.state === GameState.COMPLETED) this.drawCompletion();
