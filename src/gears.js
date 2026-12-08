@@ -2,8 +2,7 @@ export class GearPlatforms {
   constructor() {
     this.platforms = [
       { x: 365, y: 220, radius: 54, angle: 0, speed: 0.38, direction: 1 },
-      { x: 595, y: 220, radius: 54, angle: 0, speed: 0.52, direction: -1 },
-      { x: 480, y: 330, radius: 48, angle: 0, speed: 0.28, direction: 1 }
+      { x: 595, y: 220, radius: 54, angle: 0, speed: 0.52, direction: -1 }
     ];
   }
 
