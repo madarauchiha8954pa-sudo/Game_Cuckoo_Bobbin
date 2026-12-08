@@ -197,11 +197,11 @@ export class Game {
       this.player.render(this.renderer);
       this.bobbin.render(this.renderer);
       this.thread.render(this.renderer);
-      if (LEVELS[this.levelIndex].weightsEnabled) {
-        this.cuckooWeights.render(this.renderer);
-      }
       if (LEVELS[this.levelIndex].gearsEnabled) {
         this.gearPlatforms.render(this.renderer);
+      }
+      if (LEVELS[this.levelIndex].weightsEnabled) {
+        this.cuckooWeights.render(this.renderer);
       }
       this.effects.render(this.renderer);
       this.drawHud();

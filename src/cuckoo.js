@@ -3,7 +3,7 @@ export class CuckooWeights {
     this.weights = Array.from({ length: count }, (_, index) => ({
       x: 200 + index * 280,
       y: 180,
-      baseY: 180 + (index % 2) * 100,
+      baseY: 200 + (index % 2) * 100,
       radius: 27,
       speed: 0.65 + index * 0.22,
       phase: index * 1.7,
@@ -15,7 +15,7 @@ export class CuckooWeights {
     for (const weight of this.weights) {
       weight.phase += weight.speed * deltaTime * weight.direction;
       weight.x = 150 + ((weight.phase * 95) % 660 + 660) % 660;
-      weight.y = weight.baseY + Math.sin(weight.phase * 1.8) * 70;
+      weight.y = weight.baseY + Math.sin(weight.phase * 1.8) * 65;
     }
   }
 
