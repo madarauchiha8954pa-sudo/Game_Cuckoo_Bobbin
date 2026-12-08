@@ -1,5 +1,6 @@
 export class Bobbin {
   constructor() {
+    this.elapsed = 0;
     this.nodes = [
       { id: "A", x: 300, y: 345, active: true, pulse: 0 },
       { id: "B", x: 660, y: 345, active: false, pulse: 0 }
@@ -9,12 +10,14 @@ export class Bobbin {
 
   configure(nodeCount) {
     if (nodeCount >= 3) {
+      this.elapsed = 0;
       this.nodes = [
         { id: "A", x: 270, y: 350, active: true, pulse: 0 },
-        { id: "B", x: 480, y: 325, active: false, pulse: 0 },
+        { id: "B", x: 480, y: 325, baseY: 325, active: false, pulse: 0 },
         { id: "C", x: 690, y: 350, active: false, pulse: 0 }
       ];
     } else {
+      this.elapsed = 0;
       this.nodes = [
         { id: "A", x: 300, y: 345, active: true, pulse: 0 },
         { id: "B", x: 660, y: 345, active: false, pulse: 0 }
@@ -24,9 +27,13 @@ export class Bobbin {
   }
 
   update(deltaTime) {
+    this.elapsed += deltaTime;
     for (const node of this.nodes) {
       node.active = node.id === this.selected;
       node.pulse = (node.pulse + deltaTime * 3) % (Math.PI * 2);
+      if (node.id === "B" && this.nodes.length >= 3) {
+        node.y = node.baseY + 9 * (1 - Math.cos(this.elapsed * 1.1));
+      }
     }
   }
 
