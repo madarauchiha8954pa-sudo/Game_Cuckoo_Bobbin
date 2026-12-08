@@ -217,7 +217,7 @@ export class Game {
     this.threadRemaining = level.thread;
     this.failureReason = "";
     this.thread = new ThreadSystem(level.thread);
-    this.cuckooWeights = new CuckooWeights(level.weightCount);
+    this.cuckooWeights = new CuckooWeights(level.weightCount, level.ropeAnchorY);
     this.patternIndex = 0;
     this.patternStep = 0;
     this.score = 0;

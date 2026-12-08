@@ -1,5 +1,6 @@
 export class CuckooWeights {
-  constructor(count) {
+  constructor(count, ropeAnchorY = 60) {
+    this.ropeAnchorY = ropeAnchorY;
     this.weights = Array.from({ length: count }, (_, index) => ({
       x: 200 + index * 280,
       y: 180,
@@ -22,7 +23,7 @@ export class CuckooWeights {
   render(renderer) {
     for (const weight of this.weights) {
       renderer.line([
-        { x: weight.x, y: 60 },
+        { x: weight.x, y: this.ropeAnchorY },
         { x: weight.x, y: weight.y - 16 }
       ], "#9b8159", 3);
       renderer.sprite((ctx) => {

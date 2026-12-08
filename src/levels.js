@@ -35,6 +35,7 @@ export const LEVELS = [
     thread: 82,
     weightsEnabled: true,
     weightCount: 2,
+    ropeAnchorY: 0,
     nodeCount: 3,
     gearsEnabled: true,
     seamGoal: 5,
